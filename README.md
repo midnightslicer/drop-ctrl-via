@@ -65,6 +65,12 @@ Theme changes switch the keyboard to a solid color, more saturated than the them
 accent because LEDs wash out soft colors. Change `BOLDNESS` in the script to taste. Brightness is left alone, and
 lights you turned off with Fn+X stay off.
 
+To choose the color for one theme yourself, put it in that theme's folder and apply the
+theme again:
+
+    mkdir -p ~/.config/omarchy/themes/jade-horse
+    echo '#00ff00' > ~/.config/omarchy/themes/jade-horse/keyboard.rgb
+
 ## Test
 
     python3 -m unittest discover tests
