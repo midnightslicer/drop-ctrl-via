@@ -1,0 +1,4 @@
+#!/bin/bash
+# Omarchy theme-set hook: match the Drop CTRL's lights to the new theme.
+# Quiet when the keyboard is unplugged or still on its original firmware.
+"$HOME/.local/bin/drop-ctrl-theme" 2>/dev/null || true

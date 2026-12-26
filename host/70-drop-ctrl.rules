@@ -1,0 +1,12 @@
+# Original Drop CTRL with VIA firmware. Only interface 1 (raw HID) is opened to
+# the logged-in user. The others carry keystrokes and stay root-only. The factory
+# firmware puts keystrokes on interface 1 too, but has two interfaces, not four.
+ACTION=="remove", GOTO="drop_ctrl_end"
+
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04d8", ATTRS{idProduct}=="eed2", ATTRS{bNumInterfaces}==" 4", ENV{DROP_CTRL_VIA}="1"
+ENV{DROP_CTRL_VIA}=="1", ATTRS{bInterfaceNumber}=="01", TAG+="uaccess", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="drop-ctrl-theme.service"
+
+# SAM-BA bootloader, used by mdloader to back up and flash.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="03eb", ATTRS{idProduct}=="6124", TAG+="uaccess", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+LABEL="drop_ctrl_end"

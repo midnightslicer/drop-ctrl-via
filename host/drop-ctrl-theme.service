@@ -1,0 +1,11 @@
+# Started by the udev rule at login and whenever the keyboard is plugged in.
+[Unit]
+Description=Match the Drop CTRL keyboard lights to the Omarchy theme
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/drop-ctrl-theme
+Restart=on-failure
+RestartSec=1
