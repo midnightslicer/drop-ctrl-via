@@ -33,6 +33,13 @@ if [[ ! -d $build/mdloader ]]; then
   git clone -q https://github.com/Massdrop/mdloader "$build/mdloader"
   git -C "$build/mdloader" -c advice.detachedHead=false checkout -q "$MDLOADER_COMMIT"
 fi
+# Large reads arrive as many USB packets, and Linux can hand them over out of order,
+# which silently corrupts backups. Asking for less than one packet avoids that.
+if ! grep -q '^#define READ_SIZE 32$' "$build/mdloader/mdloader_unix.c"; then
+  sed -i 's/^#define READ_SIZE .*/#define READ_SIZE 32/' "$build/mdloader/mdloader_unix.c"
+  grep -q '^#define READ_SIZE 32$' "$build/mdloader/mdloader_unix.c" || { echo "Could not patch mdloader" >&2; exit 1; }
+  rm -rf "$build/mdloader/build"
+fi
 [[ -x $build/mdloader/build/mdloader ]] || make -C "$build/mdloader"
 
 if [[ ! -x $build/venv/bin/qmk ]]; then
@@ -47,6 +54,6 @@ cp firmware/keymap/* "$keymap/"
 export PATH="$build/venv/bin:$build/toolchain/bin:$PATH" QMK_HOME="$build/qmk"
 make -C "$build/qmk" SKIP_GIT=yes massdrop/ctrl:via
 
-cp "$build/qmk/.build/massdrop_ctrl_via.hex" out/drop-ctrl-via.hex
+arm-none-eabi-objcopy -O binary "$build/qmk/.build/massdrop_ctrl_via.elf" out/drop-ctrl-via.bin
 arm-none-eabi-size "$build/qmk/.build/massdrop_ctrl_via.elf"
-sha256sum out/drop-ctrl-via.hex
+sha256sum out/drop-ctrl-via.bin

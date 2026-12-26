@@ -27,7 +27,7 @@ Needs `git`, `curl`, `make`, `gcc` and [`uv`](https://docs.astral.sh/uv/).
     ./build.sh
 
 This downloads QMK, Arm's compiler and Drop's `mdloader` into `.build/` (about 1.3 GB)
-and writes `out/drop-ctrl-via.hex`. It never touches the keyboard. Delete `.build/`
+and writes `out/drop-ctrl-via.bin`. It never touches the keyboard. Delete `.build/`
 to get the space back.
 
 ## Install the Omarchy side

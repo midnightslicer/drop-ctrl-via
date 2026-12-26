@@ -1,7 +1,7 @@
 #!/bin/bash
 # Back up, flash or restore the original Drop CTRL (v1).
 #   ./flash.sh backup            save the current firmware to backups/
-#   ./flash.sh flash             flash out/drop-ctrl-via.hex (needs a backup first)
+#   ./flash.sh flash             flash out/drop-ctrl-via.bin (needs a backup first)
 #   ./flash.sh flash --persist   also turn on SmartEEPROM, so VIA key changes
 #                                survive unplugging (rewrites a chip config page)
 #   ./flash.sh restore FILE      flash a saved backup
@@ -28,9 +28,33 @@ check_image() {
 
 prepare() {
   [[ -x $mdloader ]] || die "Run ./build.sh first"
-  # mdloader takes the first serial device it finds, so there must be no other.
-  compgen -G '/dev/ttyACM*' >/dev/null && die "Unplug other serial devices first: $(echo /dev/ttyACM*)"
-  return 0
+  # mdloader takes the first serial device it finds, so the only one allowed is
+  # a keyboard that is already in its bootloader.
+  local port
+  waiting=
+  for port in /dev/ttyACM*; do
+    [[ -e $port ]] || continue
+    [[ $(udevadm info --query=property --property=ID_USB_VENDOR_ID,ID_USB_MODEL_ID --value "$port" | paste -sd:) == 03eb:6124 ]] ||
+      die "Unplug this serial device first: $port"
+    waiting=1
+  done
+}
+
+# Write an image, read it back, and restart the keyboard only if they match.
+write_and_verify() {
+  local image=$1 readback size
+  shift
+  readback=$(mktemp)
+  size=$(stat -c %s "$image")
+  "$mdloader" --first "$@" --download "$image"
+  "$mdloader" --first --ignore-eep --upload "$readback" --addr "$app_start" --size "$size"
+  if ! cmp "$image" "$readback"; then
+    rm -f "$readback"
+    die "The keyboard does not hold what was written. Leave it plugged in and run the same command again."
+  fi
+  rm -f "$readback"
+  "$mdloader" --first --restart
+  echo "Written and verified."
 }
 
 confirm() {
@@ -41,6 +65,7 @@ confirm() {
 }
 
 bootloader_hint() {
+  [[ -z $waiting ]] || { echo "The keyboard is already in its bootloader."; return; }
   echo "Now press the reset button (pinhole underneath), or hold Fn+B for a second and let go."
 }
 
@@ -65,8 +90,9 @@ backup)
   ;;
 flash)
   prepare
-  hex=out/drop-ctrl-via.hex
-  [[ -f $hex ]] || die "Run ./build.sh first"
+  image=out/drop-ctrl-via.bin
+  [[ -f $image ]] || die "Run ./build.sh first"
+  check_image "$image"
   compgen -G 'backups/*.bin.sha256' >/dev/null || die "Run ./flash.sh backup first"
   sha256sum --quiet -c backups/*.bin.sha256 || die "A backup is damaged"
   options=(--ignore-eep)
@@ -75,9 +101,9 @@ flash)
   "") ;;
   *) usage ;;
   esac
-  confirm "This replaces the keyboard's firmware with $hex."
+  confirm "This replaces the keyboard's firmware with $image."
   bootloader_hint
-  "$mdloader" --first "${options[@]}" --download "$hex" --restart
+  write_and_verify "$image" "${options[@]}"
   ;;
 restore)
   [[ -f ${2:-} ]] || usage
@@ -85,7 +111,7 @@ restore)
   check_image "$2"
   confirm "This replaces the keyboard's firmware with $2."
   bootloader_hint
-  "$mdloader" --first --ignore-eep --download "$2" --restart
+  write_and_verify "$2" --ignore-eep
   ;;
 *) usage ;;
 esac
