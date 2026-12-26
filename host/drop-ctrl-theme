@@ -5,7 +5,7 @@ Usage: drop-ctrl-theme [RRGGBB]
 
 With no argument, uses a bolder version of the active Omarchy theme's accent.
 A color you pass yourself is sent as it is.
-Brightness is left alone, and so are lights you turned off with Fn+X.
+Brightness is left alone, and so are lights you turned off with Fn+Z.
 """
 
 import colorsys

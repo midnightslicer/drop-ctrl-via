@@ -63,13 +63,26 @@ already be on, and changes persist without the option.
 
 Theme changes switch the keyboard to a solid color, more saturated than the theme's
 accent because LEDs wash out soft colors. Change `BOLDNESS` in the script to taste. Brightness is left alone, and
-lights you turned off with Fn+X stay off.
+lights you turned off with Fn+Z stay off.
 
 To choose the color for one theme yourself, put it in that theme's folder and apply the
 theme again:
 
     mkdir -p ~/.config/omarchy/themes/jade-horse
     echo '#00ff00' > ~/.config/omarchy/themes/jade-horse/keyboard.rgb
+
+## Lighting keys
+
+Fn is the key between right Alt and Menu.
+
+| Keys | Action |
+|---|---|
+| Fn+D / Fn+A | Next / previous effect |
+| Fn+W / Fn+S | Brightness up / down |
+| Fn+R / Fn+F | Hue forward / back |
+| Fn+T / Fn+G | Saturation up / down |
+| Fn+E / Fn+Q | Effect speed up / down |
+| Fn+Z | Cycle: all lights, keys only, edge only, off |
 
 ## Test
 
