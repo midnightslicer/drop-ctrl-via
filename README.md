@@ -56,7 +56,8 @@ when the keyboard loses power. `./flash.sh flash --persist` keeps them by turnin
 the chip's SmartEEPROM, which rewrites a configuration page on the chip. Drop's
 `mdloader` does that by default, even when you only ask it to read, so `flash.sh`
 turns it off unless you ask. Restoring a backup does not undo it. Theme sync works
-either way.
+either way. If the keyboard was ever flashed with a recent `mdloader`, SmartEEPROM may
+already be on, and changes persist without the option.
 
 ## Use
 

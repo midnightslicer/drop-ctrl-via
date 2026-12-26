@@ -10,7 +10,9 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 mdloader=.build/mdloader/build/mdloader
 app_start=0x4000
-app_size=0x3C000
+# The top 16 KB of flash belongs to SmartEEPROM when that is on. Reading it crashes
+# mdloader's helper on the chip, so stop at 0x3C000.
+app_size=0x38000
 
 die() { echo "$*" >&2; exit 1; }
 usage() { sed -n '2,7s/^# \{0,1\}//p' "$0"; exit 2; }
@@ -49,8 +51,13 @@ backup)
   file=backups/ctrl-$(date +%Y%m%d-%H%M%S).bin
   bootloader_hint
   # Without --ignore-eep, mdloader rewrites the chip's config page even on a read.
-  "$mdloader" --first --ignore-eep --upload "$file" --addr "$app_start" --size "$app_size"
-  [[ -f $file ]] || die "No backup was written"
+  # Read twice and compare, because this file is the only way back.
+  for copy in "$file" "$file.second"; do
+    "$mdloader" --first --ignore-eep --upload "$copy" --addr "$app_start" --size "$app_size"
+    [[ -f $copy ]] || die "No backup was written. Unplug the keyboard and plug it back in before trying again."
+  done
+  cmp "$file" "$file.second" || die "The two reads differ, so do not trust $file"
+  rm "$file.second"
   (( $(stat -c %s "$file") == app_size )) || die "The backup is incomplete: $file"
   check_image "$file"
   sha256sum "$file" | tee "$file.sha256"
