@@ -5,7 +5,8 @@ Usage: drop-ctrl-theme [RRGGBB]
 
 With no argument, uses a bolder version of the active Omarchy theme's accent.
 A color you pass yourself is sent as it is.
-Brightness is left alone, and so are lights you turned off with Fn+Z.
+Only the color changes. The animation, its speed, the brightness and lights you
+turned off with Fn+Z are left alone. Rainbow animations ignore the color.
 """
 
 import colorsys
@@ -25,9 +26,7 @@ GET_PROTOCOL_VERSION = 0x01
 SET_VALUE = 0x07
 GET_VALUE = 0x08
 RGB_MATRIX_CHANNEL = 3
-EFFECT = 2
 COLOR = 4
-SOLID_COLOR = 1
 BOLDNESS = 4  # 1 sends theme colors unchanged; higher is more saturated
 MIN_PROTOCOL = 0x000C  # first version checked against the RGB matrix channel
 
@@ -84,10 +83,6 @@ def apply(fd, wanted):
     version = int.from_bytes(request(fd, GET_PROTOCOL_VERSION, echo=1)[1:3], "big")
     if version < MIN_PROTOCOL:
         raise KeyboardError(f"VIA protocol {version} is too old")
-
-    # An effect of 0 means the lights are off; leave them off.
-    if request(fd, GET_VALUE, RGB_MATRIX_CHANNEL, EFFECT, echo=3)[3] != 0:
-        request(fd, SET_VALUE, RGB_MATRIX_CHANNEL, EFFECT, SOLID_COLOR, echo=4)
 
     request(fd, SET_VALUE, RGB_MATRIX_CHANNEL, COLOR, *wanted, echo=5)
     if tuple(request(fd, GET_VALUE, RGB_MATRIX_CHANNEL, COLOR, echo=3)[3:5]) != wanted:

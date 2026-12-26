@@ -61,9 +61,10 @@ already be on, and changes persist without the option.
     drop-ctrl-theme           # current theme color
     drop-ctrl-theme ff7a1a    # any color, sent as it is
 
-Theme changes switch the keyboard to a solid color, more saturated than the theme's
-accent because LEDs wash out soft colors. Change `BOLDNESS` in the script to taste. Brightness is left alone, and
-lights you turned off with Fn+Z stay off.
+Theme changes set only the color, more saturated than the theme's accent because LEDs
+wash out soft colors. Change `BOLDNESS` in the script to taste. The animation, its
+speed and the brightness are left alone, and lights you turned off with Fn+Z stay off.
+Rainbow animations choose their own colors, so they ignore the theme.
 
 To choose the color for one theme yourself, put it in that theme's folder and apply the
 theme again:

@@ -13,11 +13,14 @@ theme = importlib.util.module_from_spec(importlib.util.spec_from_loader("theme",
 loader.exec_module(theme)
 
 
+EFFECT = 2
+
+
 class FakeKeyboard:
     """Answers VIA messages the way QMK 0.26.11's quantum/via.c does."""
 
     def __init__(self, effect=13, protocol=0x000C):
-        self.values = {theme.EFFECT: [effect], theme.COLOR: [0, 255]}
+        self.values = {EFFECT: [effect], theme.COLOR: [0, 255]}
         self.protocol = protocol
         self.host, self.device = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         self.thread = threading.Thread(target=self.serve, daemon=True)
@@ -50,15 +53,15 @@ class ThemeTest(unittest.TestCase):
         self.addCleanup(keyboard.close)
         return keyboard
 
-    def test_sets_solid_theme_color(self):
+    def test_changes_color_but_not_animation(self):
         keyboard = self.keyboard()
         theme.apply(keyboard.host.fileno(), theme.hue_saturation(theme.parse_color("#ff7a1a\n")))
-        self.assertEqual(keyboard.values, {theme.EFFECT: [1], theme.COLOR: [18, 229]})
+        self.assertEqual(keyboard.values, {EFFECT: [13], theme.COLOR: [18, 229]})
 
     def test_leaves_lights_off(self):
         keyboard = self.keyboard(effect=0)
         theme.apply(keyboard.host.fileno(), theme.hue_saturation(theme.parse_color("00ff00")))
-        self.assertEqual(keyboard.values, {theme.EFFECT: [0], theme.COLOR: [85, 255]})
+        self.assertEqual(keyboard.values, {EFFECT: [0], theme.COLOR: [85, 255]})
 
     def test_rejects_old_protocol(self):
         with self.assertRaises(theme.KeyboardError):
