@@ -3,7 +3,8 @@
 
 Usage: drop-ctrl-theme [RRGGBB]
 
-With no argument, reads the color Omarchy generates for the active theme.
+With no argument, uses a bolder version of the active Omarchy theme's accent.
+A color you pass yourself is sent as it is.
 Brightness is left alone, and so are lights you turned off with Fn+X.
 """
 
@@ -27,6 +28,7 @@ RGB_MATRIX_CHANNEL = 3
 EFFECT = 2
 COLOR = 4
 SOLID_COLOR = 1
+BOLDNESS = 4  # 1 sends theme colors unchanged; higher is more saturated
 MIN_PROTOCOL = 0x000C  # first version checked against the RGB matrix channel
 
 
@@ -44,6 +46,11 @@ def parse_color(text):
 def hue_saturation(rgb):
     hue, saturation, _ = colorsys.rgb_to_hsv(*(channel / 255 for channel in rgb))
     return round(hue * 255), round(saturation * 255)
+
+
+def embolden(saturation):
+    """LEDs wash out soft colors, so push saturation up. Grays stay gray."""
+    return round(255 * (1 - (1 - saturation / 255) ** BOLDNESS))
 
 
 def find_device(sysfs=Path("/sys/class/hidraw")):
@@ -73,7 +80,7 @@ def request(fd, *message, echo, timeout=1.0):
     raise KeyboardError("the keyboard did not answer")
 
 
-def apply(fd, rgb):
+def apply(fd, wanted):
     version = int.from_bytes(request(fd, GET_PROTOCOL_VERSION, echo=1)[1:3], "big")
     if version < MIN_PROTOCOL:
         raise KeyboardError(f"VIA protocol {version} is too old")
@@ -82,7 +89,6 @@ def apply(fd, rgb):
     if request(fd, GET_VALUE, RGB_MATRIX_CHANNEL, EFFECT, echo=3)[3] != 0:
         request(fd, SET_VALUE, RGB_MATRIX_CHANNEL, EFFECT, SOLID_COLOR, echo=4)
 
-    wanted = hue_saturation(rgb)
     request(fd, SET_VALUE, RGB_MATRIX_CHANNEL, COLOR, *wanted, echo=5)
     if tuple(request(fd, GET_VALUE, RGB_MATRIX_CHANNEL, COLOR, echo=3)[3:5]) != wanted:
         raise KeyboardError("the keyboard did not keep the color")
@@ -93,13 +99,15 @@ def main(args):
         print(__doc__.strip())
         return 0 if len(args) == 1 else 2
     try:
-        rgb = parse_color(args[0] if args else THEME_COLOR.read_text())
+        hue, saturation = hue_saturation(parse_color(args[0] if args else THEME_COLOR.read_text()))
+        if not args:
+            saturation = embolden(saturation)
         device = find_device()
         if device is None:
             raise KeyboardError("no Drop CTRL with VIA firmware found")
         fd = os.open(device, os.O_RDWR)
         try:
-            apply(fd, rgb)
+            apply(fd, (hue, saturation))
         finally:
             os.close(fd)
     except (KeyboardError, OSError) as error:

@@ -52,17 +52,23 @@ class ThemeTest(unittest.TestCase):
 
     def test_sets_solid_theme_color(self):
         keyboard = self.keyboard()
-        theme.apply(keyboard.host.fileno(), theme.parse_color("#ff7a1a\n"))
+        theme.apply(keyboard.host.fileno(), theme.hue_saturation(theme.parse_color("#ff7a1a\n")))
         self.assertEqual(keyboard.values, {theme.EFFECT: [1], theme.COLOR: [18, 229]})
 
     def test_leaves_lights_off(self):
         keyboard = self.keyboard(effect=0)
-        theme.apply(keyboard.host.fileno(), theme.parse_color("00ff00"))
+        theme.apply(keyboard.host.fileno(), theme.hue_saturation(theme.parse_color("00ff00")))
         self.assertEqual(keyboard.values, {theme.EFFECT: [0], theme.COLOR: [85, 255]})
 
     def test_rejects_old_protocol(self):
         with self.assertRaises(theme.KeyboardError):
-            theme.apply(self.keyboard(protocol=9).host.fileno(), b"\0\0\0")
+            theme.apply(self.keyboard(protocol=9).host.fileno(), (0, 0))
+
+    def test_emboldens_soft_colors_but_not_grays(self):
+        _, saturation = theme.hue_saturation(theme.parse_color("#8bcbb1"))
+        self.assertGreater(theme.embolden(saturation), 190)
+        self.assertEqual(theme.embolden(0), 0)
+        self.assertEqual(theme.embolden(255), 255)
 
     def test_times_out(self):
         host, device = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)

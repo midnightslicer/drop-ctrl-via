@@ -3,9 +3,6 @@
 VIA firmware for the **original** Drop (Massdrop) CTRL keyboard, plus a hook that
 sets its lights to the accent color of the current [Omarchy](https://omarchy.org) theme.
 
-> **Status:** the firmware builds and the host code passes its tests, but this
-> build has not been run on a keyboard yet.
-
 > **Original CTRL only.** `lsusb` must show `04d8:eed2`. The CTRL v2 is a different
 > board. Do not flash this firmware to it.
 
@@ -62,9 +59,10 @@ already be on, and changes persist without the option.
 ## Use
 
     drop-ctrl-theme           # current theme color
-    drop-ctrl-theme ff7a1a    # any color
+    drop-ctrl-theme ff7a1a    # any color, sent as it is
 
-Theme changes switch the keyboard to a solid color. Brightness is left alone, and
+Theme changes switch the keyboard to a solid color, more saturated than the theme's
+accent because LEDs wash out soft colors. Change `BOLDNESS` in the script to taste. Brightness is left alone, and
 lights you turned off with Fn+X stay off.
 
 ## Test
